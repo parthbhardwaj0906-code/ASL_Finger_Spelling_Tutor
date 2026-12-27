@@ -1,73 +1,111 @@
-# ASL Hand Sign Recognition & Trainer 🤟
+# 🤟 ASL Fingerspelling Tutor
 
-Real-time American Sign Language (ASL) recognition and gesture training powered by Google's **MediaPipe Tasks Vision** (`hand_landmarker.task`).
+A webcam tutor that shows **which finger to fix**, explains mix-ups, then hides the picture so you practise from memory.
 
-Supports dual execution modes:
-1. **Interactive Web Application** (Streamlit Cloud & browser deployment via WebAssembly / WebGL)
-2. **Native Desktop Window** (High-performance OpenCV HUD with local webcam)
+**[▶ Try it live](ADD-APP-LINK)** · **[🎥 Watch the demo](ADD-VIDEO-LINK)**
 
----
+<!-- Add a screenshot showing a red finger and its correction:
+![Tutor correcting a finger](screenshot.png)
+-->
 
-## 🎯 Supported ASL Gestures
+## The problem
 
-The trainer evaluates 10 foundational ASL letter signs with strict 2D anatomical normalization:
+A picture chart shows what a letter should look like, but not what you're doing wrong. Without feedback, it's easy to repeat a mistake or give up.
 
-| Sign | Description |
-|:----:|:------------|
-| **A** | Fist with thumb resting along the side of the index finger |
-| **B** | Four fingers straight up and flat together, thumb tucked across palm |
-| **C** | All fingers curved forming a wide C-shape |
-| **D** | Index finger straight up, thumb touching tips of middle, ring, and pinky |
-| **I** | Pinky extended straight up, all other fingers folded in, thumb tucked |
-| **L** | Index and thumb extended outward at 90 degrees |
-| **O** | All fingertips curved touching thumb tip to form a circle |
-| **V** | Index and middle fingers extended apart in a V-shape |
-| **W** | Index, middle, and ring fingers extended upward |
-| **Y** | Thumb and pinky extended wide outward, middle three fingers folded |
+## Features
 
----
+- **12 static letters:** A, B, C, D, F, I, L, O, U, V, W, Y
+- **Spell a word** (up to 12 characters) or **practise letters** one at a time
+- **Finger-by-finger feedback:** the finger to fix turns red, with a text correction
+- **Mix-up explanations**, for example:
+  > Looks like U, not V: your index and middle tips are too close. Spread index and middle fingers apart.
+- **Copy Mode:** the reference picture and description stay visible
+- **Recall Mode:** both start hidden, with a faint picture after 12 seconds without a correct sign
+- **Adaptive practice:** letters you struggle with return sooner
+- **Word report:** corrections, mix-ups, skips, shape errors and recall stalls
+- **Drill my mix-up:** practise a letter you confused
+- **Camera off at rest:** the camera runs only while you practise
 
-## 🚀 Deployment (Streamlit Community Cloud)
+## Run it
 
-This repository is pre-configured for instant 1-click deployment on [Streamlit Community Cloud](https://share.streamlit.io):
+You need Python, a webcam, an internet connection and a recent Streamlit with `st.components.v2`.
 
-1. Fork or push this repository to GitHub: `https://github.com/parthbhardwaj0906-code/ASL-Hand-Sign-Classifier`
-2. Go to [share.streamlit.io](https://share.streamlit.io) and click **"New app"**.
-3. Select your repository, set the branch to `main`, and the main file path to `main.py`.
-4. Click **"Deploy"**!
-
-### Deployment Configuration Included:
-- `requirements.txt`: Streamlit and core vision packages.
-- `packages.txt`: Linux Debian dependencies (`libgl1`, `libglib2.0-0`).
-- `runtime.txt`: Standard Python 3.11 environment.
-
----
-
-## 💻 Local Usage
-
-### 1. Run as Web Application (Streamlit)
 ```bash
 pip install -r requirements.txt
-streamlit run main.py
+streamlit run tutor.py
 ```
-Open your browser at `http://localhost:8501`. Allow camera access when prompted.
 
-### 2. Run as Native Desktop Window (OpenCV)
-```bash
-pip install -r requirements.txt
-python main.py
-```
-- Press **`q`** to quit.
-- Press **`n`** for next sign.
-- Press **`p`** for previous sign.
-- Press **`Space`** to trigger test match.
-- Click **`NEXT SIGN >`** directly on the on-screen HUD.
+Allow camera access when the browser asks.
 
----
+## How to use
 
-## ⚙️ Architecture & Features
+1. Choose **Copy** or **Recall** mode.
+2. Type a word and press **Spell it**, or press **Practise letters**.
+3. Hold each sign steady for about a second.
+4. Press **Skip** to move on.
 
-- **MediaPipe Tasks Vision**: Uses the official `hand_landmarker.task` model with 0.35 detection, tracking, and presence confidence thresholds.
-- **Decay Buffer**: 4-frame persistence memory prevents HUD flickering during fast hand movements or brief motion blur.
-- **Score Smoothing**: 5-frame moving average score buffer for stable match confidence metrics.
-- **Anatomical Scaling**: Normalized 2D palm-to-finger ratios ensure consistent recognition across varying distances and camera aspect ratios.
+## Practice order
+
+| Result | Returns in Practise letters |
+|---|---|
+| Needed the picture, or skipped in Recall Mode | After 1 other letter |
+| Passed after a correction, or skipped in Copy Mode | After 3 other letters |
+| Passed cleanly | Normal rotation |
+
+In the report, a **shape error** is a letter passed after a correction without the picture. A **recall stall** is a letter that needed the picture.
+
+## How it works
+
+1. A Python Streamlit app serves the page.
+2. MediaPipe Hand Landmarker finds 21 hand points in your browser.
+3. Hand-written JavaScript rules compare distances and angles between those points in 3D, scaled by palm size.
+
+Camera frames are not sent to the Streamlit server or saved.
+
+## User testing
+
+Three beginners with no previous ASL experience tried the tutor.
+
+- With text instructions only, they struggled to stay interested and lost morale after repeated errors.
+- After we added a reference picture, we observed that two of the three improved a lot.
+- **F** and **A** were the hardest letters.
+
+This was a small, informal test, not proof of learning gains. Mix-up detection was added afterwards.
+
+## Limitations
+
+- Only the 12 letters above are supported.
+- One webcam has to estimate depth, so tilted, side-on or hidden fingers can be judged wrongly.
+- A recall stall is a proxy: you may remember a letter but struggle to make a shape that passes.
+- Practice history is lost when the page reloads.
+- The hand-tracking code, model and pictures load from the internet.
+
+## What's next
+
+- Test with more beginners and check recall a day later
+- Get feedback from Deaf and fluent ASL signers
+- Improve reliability across hand angles and lighting
+- Add more letters, including the motion letters J and Z
+
+## Image credits
+
+Reference pictures are from Wikimedia Commons.
+
+| Letter | Source file | Author | Licence |
+|---|---|---|---|
+| A | | | |
+| B | | | |
+| C | | | |
+| D | | | |
+| F | | | |
+| I | | | |
+| L | | | |
+| O | | | |
+| U | | | |
+| V | | | |
+| W | | | |
+| Y | | | |
+
+## AI use disclosure
+
+We used AI assistance (Claude) to write and revise code and documentation. The app recognises signs with MediaPipe hand tracking and hand-written rules, not a generative AI model.
