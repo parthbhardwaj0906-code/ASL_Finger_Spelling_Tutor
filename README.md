@@ -2,8 +2,6 @@
 
 A webcam tutor that shows **which finger to fix**, explains mix-ups, then hides the picture so you practise from memory.
 
-**[▶ Try it live](ADD-APP-LINK)** · **[🎥 Watch the demo](ADD-VIDEO-LINK)**
-
 <!-- Add a screenshot showing a red finger and its correction:
 ![Tutor correcting a finger](screenshot.png)
 -->
