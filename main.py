@@ -1,4 +1,4 @@
-"""ASL fingerspelling tutor. Run: streamlit run tutor.py"""
+"""ASL fingerspelling tutor. Run: streamlit run main.py"""
 import streamlit as st
 
 HTML = """
@@ -37,7 +37,12 @@ CSS = """
 #ref.faded{opacity:.4;transition:opacity .8s}
 #credit{font-size:.75em;opacity:.6}
 #mix[hidden]{display:none}
-.t button,.t input{padding:8px 16px;font-size:1em}
+.t button,.t input{padding:8px 16px;font-size:1em;border-radius:8px}
+.t button{background:#1d4ed8;color:#fff;border:2px solid #1d4ed8;font-weight:600;cursor:pointer}
+.t button:hover{background:#1e3a8a;border-color:#1e3a8a}
+.t button:focus-visible,.t input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.t input{background:#fff;color:#111;border:2px solid #6b7280}
+.t input::placeholder{color:#6b7280}
 #letters{font-size:2em;letter-spacing:.3em;margin-top:8px}
 #letters .now{color:#ff7800;text-decoration:underline}
 #letters .done{color:#2e9e4f}
