@@ -4,6 +4,7 @@ import streamlit as st
 HTML = """
 <div class="t">
   <input id="word" maxlength="12" placeholder="Type a word, e.g. BABY"> <button id="spell">Spell it</button>
+  <button id="mode">Mode: Copy</button>
   <div id="letters"></div>
   <div id="note">Letters available: A B C D F I L O U V W Y</div>
   <div class="row">
@@ -15,7 +16,7 @@ HTML = """
       <p id="desc"></p>
     </div>
   </div>
-  <div id="hint">Loading camera and hand model...</div>
+  <div id="hint">Loading hand model...</div>
   <div id="report"></div>
   <button id="mix" hidden>Drill my mix-up</button>
   <button id="skip">Skip</button>
@@ -32,6 +33,8 @@ CSS = """
 #report{white-space:pre-line;margin-bottom:8px}
 #ref{height:220px;max-width:100%;background:#fff;border-radius:12px;padding:8px;margin-bottom:4px}
 #ref[hidden]{display:none}
+#ref.blind{opacity:0}
+#ref.faded{opacity:.4;transition:opacity .8s}
 #credit{font-size:.75em;opacity:.6}
 #mix[hidden]{display:none}
 .t button,.t input{padding:8px 16px;font-size:1em}
@@ -115,6 +118,32 @@ export default function ({parentElement}) {
         rule(() => d(4,5) > 0.55 || d(4,17) > 1.2, "Stretch your thumb out wide")]],
   };
 
+  // Why a rule failed: what the camera sees, matched from the rule's hint
+  const WHY = [
+    [/^Press your thumb against/, "your thumb is away from your index finger"],
+    [/^Press your index and middle/, "your index and middle tips are apart"],
+    [/^Spread/, "your index and middle tips are too close"],
+    [/^Close the gap between your (\w+) and (\w+)/, "your $1 and $2 fingers are apart"],
+    [/^Close your (\w+)/, "your $1 finger is not tight in the fist"],
+    [/^Curve your (ring finger|pinky) in/, "your $1 is too far from your thumb"],
+    [/^Curve your (\w+)/, "your $1 finger is not curved the right amount"],
+    [/^Straighten your (\w+)/, "your $1 finger is bent"],
+    [/^(?:Fold|Curl) your (\w+)/, "your $1 finger is sticking up"],
+    [/^Hold your ring/, "your thumb is not holding your ring finger"],
+    [/^Tuck/, "your thumb is sticking out"],
+    [/^(?:Stick|Stretch) your thumb/, "your thumb is too close in"],
+    [/^Stretch your pinky/, "your pinky is not out far enough"],
+    [/^Open the gap/, "your thumb and index are too close"],
+    [/^Bring thumb and index/, "your thumb and index are too far apart"],
+    [/^Touch your index/, "your index tip and thumb are not touching"],
+    [/^Touch your thumb/, "your thumb and middle tip are not touching"],
+    [/^Bring your fingertips/, "your fingertips are not reaching your thumb"],
+    [/^Bring your thumb to your pinky/, "your thumb is not on your pinky"],
+    [/^Make a right angle/, "your thumb and index are not at a right angle"],
+    [/^Keep the circle/, "your circle has closed into a fist"],
+  ];
+  const why = h => { const m = WHY.find(([re]) => re.test(h)); return m ? h.match(m[0])[0].replace(m[0], m[1]) : h; };
+
   // Which fingers a hint is about, so they can be drawn in red
   const CHAINS = {thumb:[1,2,3,4], index:[5,6,7,8], middle:[9,10,11,12], ring:[13,14,15,16], pinky:[17,18,19,20]};
   function fingersIn(h) {
@@ -139,19 +168,42 @@ export default function ({parentElement}) {
   }
   let bad = [], shown = "";
   let slips = [], skipped = [], pair = "", lastGood = 0;   // mistakes in the current word
+
+  // Recall Mode: text hints first, picture only after STUCK_MS without success
+  const STUCK_MS = 12000;
+  let recall = false, helped = false, began = 0, neededHelp = [], shapeErrors = [];
+  function showPrompt() {
+    showRef(cur);
+    $("desc").textContent = recall && !helped ? "Sign it from memory." : SIGNS[cur][0];
+  }
+  function resetHelp() {
+    helped = false; began = performance.now(); bad = []; shown = "";
+  }
+  function giveHelp() {
+    if (!recall || helped) return;
+    helped = true; showPrompt();
+  }
+  $("mode").onclick = () => {
+    recall = !recall;
+    $("mode").textContent = recall ? "Mode: Recall" : "Mode: Copy";
+    if (!asleep && cur) { resetHelp(); showPrompt(); $("hint").textContent = ""; }
+  };
+
   function report() {
     const lines = slips.map(([letter, fingers]) => `${letter}: check your ${[...fingers].join(", ")}`);
     const count = {};
     slips.forEach(([, fingers]) => fingers.forEach(f => count[f] = (count[f] || 0) + 1));
     const top = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
     if (top && top[1] > 1) lines.push(`Watch your ${top[0]}: it needed help on ${top[1]} letters.`);
-    const mixed = {};
-    slips.forEach(([letter, , others]) => others.forEach(o => mixed[o + letter] = (mixed[o + letter] || 0) + 1));
+    const mixed = {}, reasons = {};
+    slips.forEach(([letter, , others]) => others.forEach((reason, o) => { mixed[o + letter] = (mixed[o + letter] || 0) + 1; reasons[o + letter] = reason; }));
     const worst = Object.entries(mixed).sort((a, b) => b[1] - a[1]);
-    worst.forEach(([[made, aim], n]) => lines.push(`You made ${made} when aiming for ${aim} (${n}x).`));
+    worst.forEach(([[made, aim], n]) => lines.push(`${made} instead of ${aim} (${n}x): ${reasons[made + aim]}.`));
     pair = worst[0]?.[0] || "";
     $("mix").hidden = !pair;
     if (skipped.length) lines.push(`Skipped: ${skipped.join(", ")}`);
+    if (shapeErrors.length) lines.push(`Shape errors (passed after a correction): ${shapeErrors.join(", ")}`);
+    if (neededHelp.length) lines.push(`Recall stalls (needed the picture): ${neededHelp.join(", ")}`);
     return lines.length ? "Word report\n" + lines.join("\n") : "Word report\nNo corrections needed. Clean run!";
   }
 
@@ -163,44 +215,60 @@ export default function ({parentElement}) {
   const rate = r => r.seen ? r.ok / r.seen - (r.ok ? Math.min(r.secs / r.ok, 30) / 100 : 0) : -1;
   const weakest = () => Object.keys(SIGNS).filter(k => k !== cur)
     .sort((a, b) => rate(rec[a]) - rate(rec[b]) || rec[a].seen - rec[b].seen);
+  // Missed letters are booked to return: needed the picture = after 1 other letter, shape error = after 3
+  let step = 0, shaky = false;
+  const again = {};
+  const nextPractice = () => Object.keys(again).filter(k => k !== cur && again[k] <= step)
+    .sort((a, b) => again[a] - again[b])[0]
+    || weakest().find(k => !(k in again)) || weakest()[0];
   function drawWord() {
     $("letters").innerHTML = [...word].map((c, i) =>
       `<span class="${i < pos ? "done" : i === pos ? "now" : ""}">${c}</span>`).join("");
   }
   function next() {
     const prev = cur;
-    cur = word ? word[pos] : weakest()[0];
+    cur = word ? word[pos] : nextPractice();
     release = cur === prev;   // double letters need the hand to change in between
-    start = performance.now(); held = 0; bad = []; shown = "";
-    $("letter").textContent = cur; $("desc").textContent = SIGNS[cur][0];
-    showRef(cur);
+    start = performance.now(); held = 0; shaky = false;
+    resetHelp();
+    $("letter").textContent = cur;
+    showPrompt();
     drawWord();
   }
   function finish(ok) {
     const r = rec[cur]; r.seen++;
-    if (ok) { r.ok++; r.secs += (performance.now() - start) / 1000; }
+    // a letter that needed the picture does not count as remembered, so it returns sooner
+    if (ok && !helped) { r.ok++; r.secs += (performance.now() - start) / 1000; }
+    step++;
+    if (helped || (recall && !ok)) again[cur] = step + 1;
+    else if (shaky || !ok) again[cur] = step + 3;
+    else delete again[cur];
     if (!word) return;
+    if (shaky && !helped) shapeErrors.push(cur);
+    if (helped) neededHelp.push(cur);
     if (!ok) { skips++; skipped.push(cur); }
     pos++; drawWord();
     if (pos === word.length) {
-      const idea = WORDS.find(w => w !== word && w.includes(weakest()[0])) || "CAB";
+      const idea = WORDS.find(w => w !== word && w.includes(Object.keys(again).sort((a, b) => again[a] - again[b])[0] || weakest()[0])) || "CAB";
       $("note").textContent = `Try ${idea} next, or press Practise letters.`;
       slips = slips.filter(Boolean);
       $("report").textContent = report();
       rest(skips ? `Finished ${word} with ${skips} skipped.` : `🎉 Success! You spelled ${word}!`);
     }
   }
-  function wake() { asleep = false; $("skip").textContent = "Skip"; }
+  function wake() { asleep = false; $("skip").textContent = "Skip"; startCamera(); }
   function showRef(letter) {
     const img = $("ref");
-    img.hidden = $("credit").hidden = !letter;
+    img.hidden = !letter;
+    $("credit").hidden = !letter || (recall && !helped);
     if (!letter) return;
+    img.className = recall ? (helped ? "faded" : "blind") : "";
     img.alt = `ASL handshape for ${letter} (image did not load)`;
     img.src = `https://commons.wikimedia.org/wiki/Special:FilePath/Sign_language_${letter}.svg`;
   }
   function rest(message) {
     showRef("");
-    asleep = true; pause = 0; word = "";
+    asleep = true; pause = 0; word = ""; stopCamera();
     $("letter").textContent = "-"; $("desc").textContent = "Tutor resting. Please enter a word to continue.";
     $("hint").textContent = message; $("skip").textContent = "Practise letters";
   }
@@ -211,7 +279,7 @@ export default function ({parentElement}) {
       $("note").textContent = w ? `Not supported yet: ${missing.join(", ")}. Use A B C D F I L O U V W Y.` : "Type a word first.";
       return;
     }
-    word = w; pos = 0; pause = 0; skips = 0; $("mix").hidden = true; slips = []; skipped = []; $("report").textContent = ""; wake(); $("note").textContent = `Spelling ${w}`;
+    word = w; pos = 0; pause = 0; skips = 0; $("mix").hidden = true; slips = []; skipped = []; neededHelp = []; shapeErrors = []; $("report").textContent = ""; wake(); $("note").textContent = `Spelling ${w}`;
     if (raf) { cur = ""; next(); }
   }
   $("spell").onclick = spell;
@@ -222,18 +290,34 @@ export default function ({parentElement}) {
     if (asleep) { $("mix").hidden = true; $("report").textContent = ""; wake(); cur = ""; next(); return; }
     finish(false); if (!asleep) next(); };
 
-  let model, stream, raf, last = -1, since = 0, stopped = false;
+  let model, stream, raf, last = -1, since = 0, stopped = false, opening = false;
+  function stopCamera() {
+    stream?.getTracks().forEach(t => t.stop());
+    stream = null; video.srcObject = null;
+  }
+  async function startCamera() {
+    if (stream || opening) return;
+    opening = true; $("hint").textContent = "Starting camera...";
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}});
+      if (stopped || asleep) { s.getTracks().forEach(t => t.stop()); return; }
+      stream = s; video.srcObject = s; await video.play();
+      start = began = performance.now(); last = -1;
+    } catch (e) { if (!asleep) rest("Could not start the camera: " + e.message); }
+    finally { opening = false; }
+  }
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (video.currentTime === last) return;
-    last = video.currentTime;
     if (asleep) {   // no detection at all, just a resting screen
       ctx.fillStyle = "#16331f"; ctx.fillRect(0, 0, 640, 480);
       ctx.fillStyle = "#fff"; ctx.font = "bold 32px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("Tutor resting", 320, 225);
       ctx.font = "22px sans-serif"; ctx.fillText("Please enter a word to continue", 320, 270);
+      ctx.fillText("Camera is off", 320, 310);
       return;
     }
+    if (!stream || video.readyState < 2 || video.currentTime === last) return;
+    last = video.currentTime;
     const res = model.detectForVideo(video, now);
     ctx.save(); ctx.translate(640, 0); ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, 640, 480);
@@ -242,10 +326,12 @@ export default function ({parentElement}) {
 
     if (now < pause) return;
     if (pause) { pause = 0; next(); }
+    if (!held && !release && now - began > STUCK_MS) giveHelp();   // stuck
     p = res.worldLandmarks[0];
     if (!p) { held = 0; bad = []; shown = ""; release = false; $("hint").textContent = "Show one hand to the camera"; return; }
     const fail = SIGNS[cur][1].find(([test]) => !test());
     if (release) {
+      began = now;
       if (!fail) { $("hint").textContent = `Relax your hand, then sign ${cur} again`; return; }
       release = false;
     }
@@ -253,21 +339,26 @@ export default function ({parentElement}) {
       if (held && now - lastGood < 350) return;   // ignore a brief tracking flicker
       held = 0;
       const other = Object.keys(SIGNS).find(k => k !== cur && SIGNS[k][1].every(([test]) => test()));
-      const h = fail[1], message = other ? `That looks like ${other}. For ${cur}: ${h}` : h;
-      if (message !== shown) { shown = message; since = now; }
-      else if (now - since > 700) {          // only show steady hints
-        $("hint").textContent = message; bad = fingersIn(h);
+      const h = fail[1], message = other ? `Looks like ${other}, not ${cur}: ${why(h)}. ${h}.` : h;
+      if (message !== shown) {
+        shown = message; since = now;
+      }
+      else if (now - since > 700) {          // only count steady poses
+        $("hint").textContent = message; bad = fingersIn(h); shaky = true;
         if (word) {
           let entry = slips[pos];
-          entry ||= slips[pos] = [cur, new Set(), new Set()];
-          if (other) entry[2].add(other);
-          bad.forEach(f => entry[1].add(f));
+          entry ||= slips[pos] = [cur, new Set(), new Map()];
+          if (other) entry[2].set(other, why(h));
+          fingersIn(h).forEach(f => entry[1].add(f));
         }
       }
     } else {
       held ||= now; lastGood = now; bad = []; shown = "";
       $("hint").textContent = "Good, hold it...";
-      if (now - held > 1000) { finish(true); if (!asleep) { $("hint").textContent = `Correct! That is ${cur}.`; pause = now + 1500; } }
+      if (now - held > 1000) {
+        const message = recall && !helped ? `Correct, without the picture! That is ${cur}.` : `Correct! That is ${cur}.`;
+        finish(true); if (!asleep) { $("hint").textContent = message; pause = now + 1500; }
+      }
     }
   }
 
@@ -277,19 +368,17 @@ export default function ({parentElement}) {
       model = await HandLandmarker.createFromOptions(files, {
         baseOptions: {modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"},
         runningMode: "VIDEO", numHands: 1});
-      stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}});
-      if (stopped) return stream.getTracks().forEach(t => t.stop());
-      video.srcObject = stream; await video.play();
+      if (stopped) return;
       if (word) next(); else rest("");
       raf = requestAnimationFrame(frame);
     } catch (e) { $("hint").textContent = "Could not start: " + e.message; }
   })();
 
-  return () => { stopped = true; cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); };
+  return () => { stopped = true; cancelAnimationFrame(raf); stopCamera(); };
 }
 """
 
 st.set_page_config(page_title="ASL Fingerspelling Tutor", page_icon="🤟", layout="wide")
 st.title("🤟 ASL Fingerspelling Tutor")
-st.caption("Practise 12 static letters with finger-by-finger feedback. Video stays in your browser. (build 18)")
+st.caption("Practise 12 static letters with finger-by-finger feedback. Video stays in your browser.")
 st.components.v2.component("asl_tutor", html=HTML, css=CSS, js=JS)(key="tutor")
