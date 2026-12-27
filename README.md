@@ -32,7 +32,7 @@ You need Python, a webcam, an internet connection and a recent Streamlit with `s
 
 ```bash
 pip install -r requirements.txt
-streamlit run tutor.py
+streamlit run main.py
 ```
 
 Allow camera access when the browser asks.
