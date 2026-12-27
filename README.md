@@ -2,7 +2,7 @@
 
 A webcam tutor that shows **which finger to fix**, explains mix-ups, then hides the picture so you practise from memory.
 
-**[▶ Try it live]([https://aslfingerspellingtutor-aet6ipwu2yfxfsk6gi7tar.streamlit.app](https://aslfingerspellingtutor-aet6ipwu2yfxfsk6gi7tar.streamlit.app))** 
+**[▶ Try it live](https://aslfingerspellingtutor-aet6ipwu2yfxfsk6gi7tar.streamlit.app)** 
 
 <!-- Add a screenshot showing a red finger and its correction:
 ![Tutor correcting a finger](screenshot.png)
