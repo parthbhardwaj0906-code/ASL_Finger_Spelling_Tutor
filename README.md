@@ -2,6 +2,8 @@
 
 A webcam tutor that shows **which finger to fix**, explains mix-ups, then hides the picture so you practise from memory.
 
+**[▶ Try it live](ADD-APP-LINK)** · **[🎥 Watch the demo](ADD-VIDEO-LINK)**
+
 <!-- Add a screenshot showing a red finger and its correction:
 ![Tutor correcting a finger](screenshot.png)
 -->
@@ -87,22 +89,22 @@ This was a small, informal test, not proof of learning gains. Mix-up detection w
 
 ## Image credits
 
-Reference pictures are from Wikimedia Commons.
+Reference pictures are from Wikimedia Commons. Their author, wpclipart.com, released them into the public domain.
 
 | Letter | Source file | Author | Licence |
 |---|---|---|---|
-| A | | | |
-| B | | | |
-| C | | | |
-| D | | | |
-| F | | | |
-| I | | | |
-| L | | | |
-| O | | | |
-| U | | | |
-| V | | | |
-| W | | | |
-| Y | | | |
+| A | [Sign language A.svg](https://commons.wikimedia.org/wiki/File:Sign_language_A.svg) | wpclipart.com | Public domain |
+| B | [Sign language B.svg](https://commons.wikimedia.org/wiki/File:Sign_language_B.svg) | wpclipart.com | Public domain |
+| C | [Sign language C.svg](https://commons.wikimedia.org/wiki/File:Sign_language_C.svg) | wpclipart.com | Public domain |
+| D | [Sign language D.svg](https://commons.wikimedia.org/wiki/File:Sign_language_D.svg) | wpclipart.com | Public domain |
+| F | [Sign language F.svg](https://commons.wikimedia.org/wiki/File:Sign_language_F.svg) | wpclipart.com | Public domain |
+| I | [Sign language I.svg](https://commons.wikimedia.org/wiki/File:Sign_language_I.svg) | wpclipart.com | Public domain |
+| L | [Sign language L.svg](https://commons.wikimedia.org/wiki/File:Sign_language_L.svg) | wpclipart.com | Public domain |
+| O | [Sign language O.svg](https://commons.wikimedia.org/wiki/File:Sign_language_O.svg) | wpclipart.com | Public domain |
+| U | [Sign language U.svg](https://commons.wikimedia.org/wiki/File:Sign_language_U.svg) | wpclipart.com | Public domain |
+| V | [Sign language V.svg](https://commons.wikimedia.org/wiki/File:Sign_language_V.svg) | wpclipart.com | Public domain |
+| W | [Sign language W.svg](https://commons.wikimedia.org/wiki/File:Sign_language_W.svg) | wpclipart.com | Public domain |
+| Y | [Sign language Y.svg](https://commons.wikimedia.org/wiki/File:Sign_language_Y.svg) | wpclipart.com | Public domain |
 
 ## AI use disclosure
 
