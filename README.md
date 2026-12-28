@@ -67,7 +67,7 @@ Camera frames are not sent to the Streamlit server or saved.
 Three beginners with no previous ASL experience tried the tutor.
 
 - With text instructions only, they struggled to stay interested and lost morale after repeated errors.
-- After we added a reference picture, we observed that two of the three improved a lot.
+- After I added a reference picture, I observed that two of the three improved a lot.
 - **F** and **A** were the hardest letters.
 
 This was a small, informal test, not proof of learning gains. Mix-up detection was added afterwards.
@@ -108,4 +108,4 @@ Reference pictures are from Wikimedia Commons. Their author, wpclipart.com, rele
 
 ## AI use disclosure
 
-We used AI assistance (Claude) to write and revise code and documentation. The app recognises signs with MediaPipe hand tracking and hand-written rules, not a generative AI model.
+I used AI assistance (Claude) to write and revise code and documentation. The app recognises signs with MediaPipe hand tracking and hand-written rules, not a generative AI model.
